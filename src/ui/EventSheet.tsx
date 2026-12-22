@@ -1,0 +1,59 @@
+import { useEffect, useRef } from 'react'
+import { clock, DAYS, move, resize, STEP, type CalEvent } from '../domain/event'
+
+type Props = {
+  event: CalEvent
+  onChange: (before: CalEvent, after: CalEvent) => void
+  onRename: (title: string) => void
+  onDelete: () => void
+  onClose: () => void
+}
+
+/** Every drag has a tap version here: pick a day, step the time, change the length. */
+export function EventSheet({ event, onChange, onRename, onDelete, onClose }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal()
+  }, [])
+
+  const step = (label: string, after: CalEvent) => (
+    <button type="button" onClick={() => onChange(event, after)}>{label}</button>
+  )
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={`Edit ${event.title}`}
+      onClose={onClose}
+      onClick={(e) => e.target === dialog.current && dialog.current.close()}
+    >
+      <form method="dialog">
+        <label>
+          Title
+          <input defaultValue={event.title} maxLength={60} onBlur={(e) => onRename(e.target.value.trim())} />
+        </label>
+        <p className="when" aria-live="polite">{DAYS[event.day]} {clock(event.start)} - {clock(event.end)}</p>
+        <fieldset>
+          <legend>Move to</legend>
+          <div className="days">
+            {DAYS.map((name, d) => (
+              <button type="button" key={name} aria-pressed={d === event.day} onClick={() => onChange(event, move(event, d - event.day, 0))}>
+                {name}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="steps">
+          {step('15 min earlier', move(event, 0, -STEP))}
+          {step('15 min later', move(event, 0, STEP))}
+          {step('Shorter', resize(event, -STEP))}
+          {step('Longer', resize(event, STEP))}
+        </div>
+        <div className="actions">
+          <button type="button" className="danger" onClick={onDelete}>Delete</button>
+          <button className="primary">Done</button>
+        </div>
+      </form>
+    </dialog>
+  )
+}

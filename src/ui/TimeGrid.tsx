@@ -1,0 +1,95 @@
+import { useCallback, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { clock, DAY_MINUTES, DAYS, move, resize, snapDelta, STEP, type CalEvent } from '../domain/event'
+import { layoutDay } from '../domain/layout'
+import { EventBlock } from './EventBlock'
+import { useDrag } from './useDrag'
+
+type Props = {
+  events: CalEvent[]
+  first: number
+  count: number
+  onChange: (before: CalEvent, after: CalEvent) => void
+  onOpen: (id: string) => void
+  onCreate: (day: number, start: number) => void
+}
+
+export function TimeGrid({ events, first, count, onChange, onOpen, onCreate }: Props) {
+  const scroller = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLDivElement>(null)
+  const days = Array.from({ length: count }, (_, i) => first + i)
+  const columns = `repeat(${count}, minmax(0, 1fr))`
+
+  useLayoutEffect(() => {
+    if (scroller.current && canvas.current) scroller.current.scrollTop = (canvas.current.offsetHeight / 24) * 8.5
+  }, [])
+
+  const target = useCallback(
+    (e: CalEvent, edge: boolean, dx: number, dy: number) => {
+      const box = canvas.current!.getBoundingClientRect()
+      const minutes = snapDelta((dy / box.height) * DAY_MINUTES)
+      if (edge) return resize(e, minutes)
+      const day = Math.min(first + count - 1, Math.max(first, e.day + Math.round(dx / (box.width / count))))
+      return move(e, day - e.day, minutes)
+    },
+    [first, count],
+  )
+  const drop = useCallback(
+    (id: string, edge: boolean, dx: number, dy: number) => {
+      const e = events.find((x) => x.id === id)
+      if (e) onChange(e, target(e, edge, dx, dy))
+    },
+    [events, onChange, target],
+  )
+  const scrollTop = useCallback(() => scroller.current?.scrollTop ?? 0, [])
+  const { state, press, swallowClick } = useDrag(drop, scrollTop)
+
+  const active = state.phase === 'dragging' ? events.find((e) => e.id === state.id) : undefined
+  const preview = active && state.phase === 'dragging' ? target(active, state.edge, state.dx, state.dy) : undefined
+
+  const keys = (e: CalEvent) => (k: KeyboardEvent) => {
+    if (!k.altKey || !k.key.startsWith('Arrow')) return
+    k.preventDefault()
+    const minutes = k.key === 'ArrowUp' ? -STEP : k.key === 'ArrowDown' ? STEP : 0
+    const by = k.key === 'ArrowLeft' ? -1 : k.key === 'ArrowRight' ? 1 : 0
+    onChange(e, k.shiftKey && minutes ? resize(e, minutes) : move(e, by, minutes))
+  }
+
+  return (
+    <div className="scroller" ref={scroller}>
+      <div className="head" style={{ gridTemplateColumns: `var(--gutter) ${columns}` }}>
+        <span />
+        {days.map((d) => <h2 key={d}>{DAYS[d]}</h2>)}
+      </div>
+      <div className="body">
+        <ol className="hours" aria-hidden="true">
+          {Array.from({ length: 24 }, (_, h) => <li key={h}>{h > 0 && clock(h * 60)}</li>)}
+        </ol>
+        <div className={`canvas${active ? ' moving' : ''}`} ref={canvas} style={{ gridTemplateColumns: columns }}>
+          {days.map((day) => (
+            <div
+              key={day}
+              className="day"
+              data-day={day}
+              onClick={(e) => {
+                if (e.target !== e.currentTarget || swallowClick()) return
+                const box = e.currentTarget.getBoundingClientRect()
+                onCreate(day, Math.floor((((e.clientY - box.top) / box.height) * DAY_MINUTES) / 30) * 30)
+              }}
+            >
+              {layoutDay(events.filter((e) => e.day === day)).map((p) => (
+                <EventBlock
+                  key={p.event.id}
+                  {...p}
+                  onPress={(e, edge) => press(e, p.event.id, edge)}
+                  onOpen={() => swallowClick() || onOpen(p.event.id)}
+                  onKeyDown={keys(p.event)}
+                />
+              ))}
+              {preview?.day === day && <EventBlock event={preview} column={0} columns={1} lifted />}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
