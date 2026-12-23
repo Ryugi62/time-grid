@@ -66,6 +66,20 @@ export function useDrag(onDrop: Drop, scrollTop: () => number) {
     }
   }, [phase, send, onDrop, scrollTop])
 
+  // A drop on another day is followed by no click at all, so the next press starts clean.
+  // Escape is what cancels a drag, and it repeats while held.
+  useEffect(() => {
+    const clear = (e: Event) => {
+      if (!(e instanceof KeyboardEvent && e.key === 'Escape')) dropped.current = false
+    }
+    addEventListener('pointerdown', clear, true)
+    addEventListener('keydown', clear, true)
+    return () => {
+      removeEventListener('pointerdown', clear, true)
+      removeEventListener('keydown', clear, true)
+    }
+  }, [])
+
   /** True once after a drop or a cancel, so the click that follows does not open the sheet. */
   const swallowClick = useCallback(() => {
     const was = dropped.current

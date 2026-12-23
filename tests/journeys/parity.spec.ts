@@ -55,6 +55,14 @@ test('2 drag to another day', async ({ page, viewport }) => {
   const width = (await page.locator('[data-day="0"]').boundingBox())!.width
   await dragBy(page, 'class', width, 0)
   await at(page, 'class', 'Tue 10:00 to 11:30')
+  // The next press counts at once, with the keyboard and on an empty place.
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Edit Class' })).toBeVisible()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await dragBy(page, 'class', -width, 0)
+  await at(page, 'class', 'Mon 10:00 to 11:30')
+  await page.locator('[data-day="0"]').click({ position: { x: 20, y: 56 * 12 + 5 } })
+  await expect(page.getByRole('dialog', { name: 'Edit New event' })).toBeVisible()
 })
 
 test('3 Escape during a drag changes nothing', async ({ page }) => {

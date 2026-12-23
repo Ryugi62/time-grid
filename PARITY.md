@@ -5,7 +5,7 @@ One row for each behavior of the product being rebuilt. A row is done only when 
 | # | What the user does | Owner | Data that changes | Journey |
 |---|---|---|---|---|
 | 1 | Drags an event to a new time | `ui/useDrag.ts` `domain/event.ts` | start, end | drag, reload, undo, reload |
-| 2 | Drags an event to another day | `ui/TimeGrid.tsx` | day | drag across a column |
+| 2 | Drags an event to another day | `ui/TimeGrid.tsx` | day | drag across a column, then press at once |
 | 3 | Presses Escape during a drag | `domain/drag.ts` | nothing | drag, Escape, release |
 | 4 | Works with the keyboard only | `ui/TimeGrid.tsx` `domain/history.ts` | day, start, end | move, resize, undo, redo, reload |
 | 5 | Moves an event with taps only | `ui/EventSheet.tsx` | day, start, end | open, pick a day, step, close |

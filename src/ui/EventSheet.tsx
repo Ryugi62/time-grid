@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { clock, DAYS, move, resize, STEP, type CalEvent } from '../domain/event'
 
 type Props = {
@@ -12,6 +12,8 @@ type Props = {
 /** Every drag has a tap version here: pick a day, step the time, change the length. */
 export function EventSheet({ event, onChange, onRename, onDelete, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  // On a wide screen the sheet opens on the side away from the event, and stays there.
+  const [side] = useState(event.day >= 4 ? 'left' : 'right')
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
@@ -23,6 +25,7 @@ export function EventSheet({ event, onChange, onRename, onDelete, onClose }: Pro
   return (
     <dialog
       ref={dialog}
+      className={side}
       aria-label={`Edit ${event.title}`}
       onClose={onClose}
       onClick={(e) => e.target === dialog.current && dialog.current.close()}

@@ -8,6 +8,10 @@ import { useView } from './useView'
 const focusEvent = (id: string) =>
   requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus())
 
+const Chevron = ({ path }: { path: string }) => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={path} /></svg>
+)
+
 export function App() {
   const { events, notice, run, undo, redo, dismiss } = useCalendar()
   const { first, count, go } = useView()
@@ -57,13 +61,13 @@ export function App() {
         <p className="hint">Drag, tap, or focus an event and press Alt + arrows.</p>
         {count < 7 && (
           <nav aria-label="Days">
-            <button type="button" onClick={() => go(first - 1)} disabled={first === 0}>Previous</button>
-            <button type="button" onClick={() => go(first + 1)} disabled={first + count > 6}>Next</button>
+            <button type="button" onClick={() => go(first - 1)} disabled={first === 0} aria-label="Previous"><Chevron path="M10 3 5 8l5 5" /></button>
+            <button type="button" onClick={() => go(first + 1)} disabled={first + count > 6} aria-label="Next"><Chevron path="m6 3 5 5-5 5" /></button>
           </nav>
         )}
       </header>
       {events ? (
-        <TimeGrid events={events} first={first} count={count} onChange={change} onOpen={setOpenId} onCreate={create} />
+        <TimeGrid events={events} first={first} count={count} onChange={change} onOpen={setOpenId} onCreate={create} onDay={go} />
       ) : (
         <div className="scroller skeleton" role="status" aria-label="Loading" />
       )}

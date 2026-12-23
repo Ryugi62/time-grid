@@ -2,6 +2,9 @@ import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import { clock, DAYS } from '../domain/event'
 import type { Placed } from '../domain/layout'
 
+/** Only a look, so it goes by the id and is not saved. New events are blue. */
+const TONES: Record<string, string> = { gym: ' green', call: ' orange', train: ' orange', trip: ' orange' }
+
 type Props = Placed & {
   lifted?: boolean
   onPress?: (e: PointerEvent, edge: boolean) => void
@@ -17,7 +20,7 @@ export function EventBlock({ event, column, columns, lifted, onPress, onOpen, on
   return (
     <button
       type="button"
-      className={`event ${size}${lifted ? ' lifted' : ''}`}
+      className={`event ${size}${TONES[event.id] ?? ''}${lifted ? ' lifted' : ''}`}
       style={style}
       data-id={lifted ? undefined : event.id}
       aria-hidden={lifted}

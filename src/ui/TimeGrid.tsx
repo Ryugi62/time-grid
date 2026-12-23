@@ -1,8 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
-import { clock, DAY_MINUTES, DAYS, move, resize, snapDelta, STEP, type CalEvent } from '../domain/event'
+import { clock, DAY_MINUTES, move, resize, snapDelta, STEP, type CalEvent } from '../domain/event'
 import { layoutDay } from '../domain/layout'
 import { DragLayer } from './DragLayer'
 import { EventBlock } from './EventBlock'
+import { DayName, NowLine } from './Now'
 import { useDrag } from './useDrag'
 
 type Props = {
@@ -12,9 +13,10 @@ type Props = {
   onChange: (before: CalEvent, after: CalEvent) => void
   onOpen: (id: string) => void
   onCreate: (day: number, start: number) => void
+  onDay: (day: number) => void
 }
 
-export function TimeGrid({ events, first, count, onChange, onOpen, onCreate }: Props) {
+export function TimeGrid({ events, first, count, onChange, onOpen, onCreate, onDay }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLDivElement>(null)
   const days = Array.from({ length: count }, (_, i) => first + i)
@@ -60,10 +62,20 @@ export function TimeGrid({ events, first, count, onChange, onOpen, onCreate }: P
 
   return (
     <div className="scroller" ref={scroller}>
-      <div className="head" style={{ gridTemplateColumns: `var(--gutter) ${columns}` }}>
-        <span />
-        {days.map((d) => <h2 key={d}>{DAYS[d]}</h2>)}
-      </div>
+      {count > 1 ? (
+        <div className="head" style={{ gridTemplateColumns: `var(--gutter) ${columns}` }}>
+          <span />
+          {days.map((d) => <h2 key={d}><DayName day={d} /></h2>)}
+        </div>
+      ) : (
+        <nav className="head week" aria-label="Week">
+          {Array.from({ length: 7 }, (_, d) => (
+            <button type="button" key={d} aria-current={d === first ? 'true' : undefined} onClick={() => onDay(d)}>
+              <DayName day={d} />
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="body">
         <ol className="hours" aria-hidden="true">
           {Array.from({ length: 24 }, (_, h) => <li key={h}>{h > 0 && clock(h * 60)}</li>)}
@@ -89,6 +101,7 @@ export function TimeGrid({ events, first, count, onChange, onOpen, onCreate }: P
                   onKeyDown={keys(p.event)}
                 />
               ))}
+              <NowLine day={day} />
             </div>
           ))}
           {dragging && <DragLayer first={first} columns={columns} read={landing} watch={watch} />}
