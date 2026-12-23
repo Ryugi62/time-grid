@@ -52,31 +52,40 @@ test('on a phone the week strip goes straight to a day', async ({ page, viewport
   expect(await strip.getByRole('button').evaluateAll((all) => all.every((b) => b.clientHeight >= 42))).toBe(true)
 })
 
-test('on a phone undo and redo go to the day the event lands on', async ({ page, viewport }) => {
-  test.skip(viewport!.width >= 600, 'more than one day is visible')
+test('undo and redo show the day the event lands on, and move only if it is off screen', async ({ page, viewport }) => {
+  const wide = viewport!.width >= 1024
   await page.goto('/')
-  const strip = page.getByRole('navigation', { name: 'Week' })
-  const shows = async (day: string) => {
-    await expect(strip.locator('[aria-current]')).toHaveText(day)
-    await expect(page.locator('[data-id="class"]')).toBeVisible()
+  const shows = async (day: string, first: string) => {
+    await expect(page.locator('[data-id="class"]')).toHaveAccessibleName(new RegExp(day))
+    await expect(page.locator('[data-id="class"]')).toBeInViewport()
+    await expect(page.locator('[data-day]').first()).toHaveAttribute('data-day', wide ? '0' : first)
   }
   const moveToFriday = async () => {
     await page.locator('[data-id="class"]').click()
     await page.getByRole('dialog').getByRole('button', { name: 'Fri' }).click()
     await page.getByRole('button', { name: 'Done' }).click()
-    await shows('Fri')
+    await shows('Fri', '4')
   }
   await moveToFriday()
   await page.getByRole('button', { name: 'Undo' }).click()
-  await shows('Mon')
+  await shows('Mon', '0')
   await page.keyboard.press('Control+Shift+z')
-  await shows('Fri')
+  await shows('Fri', '4')
   await page.keyboard.press('Control+z')
-  await shows('Mon')
+  await shows('Mon', '0')
   // The same after a reload.
   await moveToFriday()
   await page.reload()
-  await shows('Fri')
+  await shows('Fri', '4')
   await page.getByRole('button', { name: 'Undo' }).click()
-  await shows('Mon')
+  await shows('Mon', '0')
+  if (wide) return expect(page).not.toHaveURL(/day=/)
+  if (viewport!.width < 600) return
+  // Tuesday is already on screen, so the view stays at Tuesday to Thursday.
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.locator('[data-id="gym"]').focus()
+  await page.keyboard.press('Alt+ArrowRight')
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('[data-id="gym"]')).toHaveAccessibleName(/Tue/)
+  await expect(page.locator('[data-day]').first()).toHaveAttribute('data-day', '1')
 })

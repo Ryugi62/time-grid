@@ -103,10 +103,12 @@ test('5 taps only: move to another day and time', async ({ page }) => {
 
 test('6 create, rename, delete, undo, reload', async ({ page }) => {
   await page.locator('[data-day="0"]').click({ position: { x: 20, y: 56 * 12 + 5 } })
-  await page.getByLabel('Title').fill('Dentist')
+  await page.keyboard.type('Dentist') // the name of a new event is selected, so typing replaces it
   await page.getByRole('button', { name: 'Done' }).click()
   const made = page.getByRole('button', { name: /^Dentist, Mon 12:00 to 13:00/ })
   await made.click()
+  // A name that was already there is not selected.
+  expect(await page.getByLabel('Title').evaluate((el: HTMLInputElement) => el.selectionEnd! - el.selectionStart!)).toBe(0)
   await page.getByRole('button', { name: 'Delete' }).click()
   await expect(made).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()

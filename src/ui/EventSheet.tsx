@@ -3,6 +3,8 @@ import { clock, DAYS, move, resize, STEP, type CalEvent } from '../domain/event'
 
 type Props = {
   event: CalEvent
+  /** Just made: its name is selected, so typing replaces it. */
+  fresh: boolean
   onChange: (before: CalEvent, after: CalEvent) => void
   onRename: (title: string) => void
   onDelete: () => void
@@ -10,13 +12,15 @@ type Props = {
 }
 
 /** Every drag has a tap version here: pick a day, step the time, change the length. */
-export function EventSheet({ event, onChange, onRename, onDelete, onClose }: Props) {
+export function EventSheet({ event, fresh, onChange, onRename, onDelete, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const title = useRef<HTMLInputElement>(null)
   // On a wide screen the sheet opens on the side away from the event, and stays there.
   const [side] = useState(event.day >= 4 ? 'left' : 'right')
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal()
-  }, [])
+    if (fresh) title.current?.select()
+  }, [fresh])
 
   const step = (label: string, after: CalEvent) => (
     <button type="button" onClick={() => onChange(event, after)}>{label}</button>
@@ -33,7 +37,7 @@ export function EventSheet({ event, onChange, onRename, onDelete, onClose }: Pro
       <form method="dialog">
         <label>
           Title
-          <input defaultValue={event.title} maxLength={60} onBlur={(e) => onRename(e.target.value.trim())} />
+          <input ref={title} defaultValue={event.title} maxLength={60} onBlur={(e) => onRename(e.target.value.trim())} />
         </label>
         <p className="when" aria-live="polite">{DAYS[event.day]} {clock(event.start)} - {clock(event.end)}</p>
         <fieldset>

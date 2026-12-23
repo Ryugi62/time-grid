@@ -33,5 +33,7 @@ export function useView() {
     },
     [first, last],
   )
-  return { first, count, go }
+  /** Moves only if the day is off screen. */
+  const show = useCallback((d: number) => { if (d < first || d >= first + count) go(d) }, [first, count, go])
+  return { first, count, go, show }
 }

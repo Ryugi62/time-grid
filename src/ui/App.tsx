@@ -13,11 +13,10 @@ const Chevron = ({ path }: { path: string }) => (
 )
 
 export function App() {
-  const { first, count, go } = useView()
-  // With one day on screen, an event that goes back to another day would seem to be gone.
-  const follow = useCallback((e: CalEvent) => { if (count === 1) go(e.day) }, [count, go])
-  const { events, notice, run, undo, redo, dismiss } = useCalendar(follow)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const { first, count, go, show } = useView()
+  const { events, notice, run, undo, redo, dismiss } = useCalendar(show)
+  const [sheet, setSheet] = useState<{ id: string; fresh: boolean } | null>(null)
+  const openId = sheet?.id
   const open = events?.find((e) => e.id === openId)
 
   const change = useCallback(
@@ -25,21 +24,21 @@ export function App() {
       if (sameTime(before, after)) return
       const label = `${after.title}: ${DAYS[after.day]} ${clock(after.start)} - ${clock(after.end)}`
       run({ label, id: after.id, before, after })
-      if (after.day < first || after.day >= first + count) go(after.day)
+      show(after.day)
       if (!openId) focusEvent(after.id)
     },
-    [run, first, count, go, openId],
+    [run, show, openId],
   )
 
   const create = (day: number, start: number) => {
     const after = { id: crypto.randomUUID(), title: 'New event', day, start, end: Math.min(start + 60, DAY_MINUTES) }
     run({ label: 'New event added', id: after.id, before: null, after })
-    setOpenId(after.id)
+    setSheet({ id: after.id, fresh: true })
   }
 
   const close = () => {
     if (openId) focusEvent(openId)
-    setOpenId(null)
+    setSheet(null)
   }
 
   useEffect(() => {
@@ -69,21 +68,22 @@ export function App() {
         )}
       </header>
       {events ? (
-        <TimeGrid events={events} first={first} count={count} onChange={change} onOpen={setOpenId} onCreate={create} onDay={go} />
+        <TimeGrid events={events} first={first} count={count} onChange={change} onOpen={(id) => setSheet({ id, fresh: false })} onCreate={create} onDay={go} />
       ) : (
         <div className="scroller skeleton" role="status" aria-label="Loading" />
       )}
-      {open && (
+      {sheet && open && (
         <EventSheet
           key={open.id}
           event={open}
+          fresh={sheet.fresh}
           onChange={change}
           onRename={(title) => {
             if (title && title !== open.title) run({ label: `Renamed to ${title}`, id: open.id, before: open, after: { ...open, title } })
           }}
           onDelete={() => {
             run({ label: `${open.title} deleted`, id: open.id, before: open, after: null })
-            setOpenId(null)
+            setSheet(null)
           }}
           onClose={close}
         />
