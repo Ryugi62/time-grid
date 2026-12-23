@@ -31,7 +31,10 @@ export function EventSheet({ event, fresh, onChange, onRename, onDelete, onClose
       ref={dialog}
       className={side}
       aria-label={`Edit ${event.title}`}
-      onClose={onClose}
+      onClose={() => {
+        title.current?.blur() // Safari closes without leaving the field, and leaving it is what saves the name.
+        onClose()
+      }}
       onClick={(e) => e.target === dialog.current && dialog.current.close()}
     >
       <form method="dialog">

@@ -115,6 +115,18 @@ test('6 create, rename, delete, undo, reload', async ({ page }) => {
   await expect(made).toBeVisible()
   await page.reload()
   await expect(made).toBeVisible()
+  // Enter and Escape close the sheet too, and keep the name that was just typed.
+  for (const [key, hour] of [['Enter', 15], ['Escape', 17]] as const) {
+    await page.locator('[data-day="0"]').click({ position: { x: 20, y: 56 * hour + 5 } })
+    await expect(page.getByLabel('Title')).toBeFocused()
+    await page.keyboard.type(`Gym ${key}`)
+    await page.keyboard.press(key)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const gym = page.getByRole('button', { name: new RegExp(`^Gym ${key}, Mon ${hour}:00`) })
+    await expect(gym).toBeFocused()
+    await page.reload()
+    await expect(gym).toBeVisible()
+  }
 })
 
 test('7 a failed save puts the event back and says so', async ({ page }) => {
