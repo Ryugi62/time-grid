@@ -23,7 +23,7 @@ src/domain/   pure rules: snapping, overlap columns, drag states, undo history
 src/store/    IndexedDB, the pending journal and saved undo, one hook that saves or rolls back
 src/ui/       grid, event, sheet, and the pointer and URL hooks
 tests/unit/   the rules, and the check on the ledger
-tests/journeys/   one browser journey per ledger row, a render check and a check of the marks and the sheet, at 1440, 768 and 390, in Chromium and WebKit
+tests/journeys/   one browser journey per ledger row, a render check and a check of the marks, the sheet and undo on a phone, at 1440, 768 and 390, in Chromium and WebKit
 ```
 
 `domain` imports nothing from the other two folders.

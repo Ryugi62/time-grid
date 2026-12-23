@@ -13,8 +13,10 @@ const Chevron = ({ path }: { path: string }) => (
 )
 
 export function App() {
-  const { events, notice, run, undo, redo, dismiss } = useCalendar()
   const { first, count, go } = useView()
+  // With one day on screen, an event that goes back to another day would seem to be gone.
+  const follow = useCallback((e: CalEvent) => { if (count === 1) go(e.day) }, [count, go])
+  const { events, notice, run, undo, redo, dismiss } = useCalendar(follow)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = events?.find((e) => e.id === openId)
 

@@ -7,8 +7,8 @@ import { sample } from './sample'
 
 export type Notice = { text: string; undo: boolean; error: boolean } | null
 
-/** The screen changes first. If the save fails, the change is taken back and the notice says so. */
-export function useCalendar() {
+/** The screen changes first. If the save fails, the change is taken back and the notice says so. `landed` hears where undo and redo put an event. */
+export function useCalendar(landed: (e: CalEvent) => void) {
   const [events, setEvents] = useState<CalEvent[] | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
   const history = useRef(emptyHistory)
@@ -67,13 +67,15 @@ export function useCalendar() {
   const travel = useCallback(
     (step: typeof stepBack, forward: boolean) => {
       const before = history.current
-      const [next, c] = step(before)
-      if (!c) return
+      const [next, last] = step(before)
+      if (!last) return
+      const c = forward ? last : invert(last)
       keep(next)
       setNotice({ text: `${forward ? 'Redone' : 'Undone'}: ${c.label}`, undo: false, error: false })
-      commit(forward ? c : invert(c), () => keep(before))
+      commit(c, () => keep(before))
+      if (c.after) landed(c.after)
     },
-    [commit, keep],
+    [commit, keep, landed],
   )
 
   const undo = useCallback(() => travel(stepBack, false), [travel])

@@ -51,3 +51,32 @@ test('on a phone the week strip goes straight to a day', async ({ page, viewport
   await expect(strip.locator('[aria-current]')).toHaveText('Fri')
   expect(await strip.getByRole('button').evaluateAll((all) => all.every((b) => b.clientHeight >= 42))).toBe(true)
 })
+
+test('on a phone undo and redo go to the day the event lands on', async ({ page, viewport }) => {
+  test.skip(viewport!.width >= 600, 'more than one day is visible')
+  await page.goto('/')
+  const strip = page.getByRole('navigation', { name: 'Week' })
+  const shows = async (day: string) => {
+    await expect(strip.locator('[aria-current]')).toHaveText(day)
+    await expect(page.locator('[data-id="class"]')).toBeVisible()
+  }
+  const moveToFriday = async () => {
+    await page.locator('[data-id="class"]').click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Fri' }).click()
+    await page.getByRole('button', { name: 'Done' }).click()
+    await shows('Fri')
+  }
+  await moveToFriday()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await shows('Mon')
+  await page.keyboard.press('Control+Shift+z')
+  await shows('Fri')
+  await page.keyboard.press('Control+z')
+  await shows('Mon')
+  // The same after a reload.
+  await moveToFriday()
+  await page.reload()
+  await shows('Fri')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await shows('Mon')
+})
