@@ -56,6 +56,7 @@ test('2 drag to another day', async ({ page, viewport }) => {
   await dragBy(page, 'class', width, 0)
   await at(page, 'class', 'Tue 10:00 to 11:30')
   // The next press counts at once, with the keyboard and on an empty place.
+  await expect(event(page, 'class')).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog', { name: 'Edit Class' })).toBeVisible()
   await page.getByRole('button', { name: 'Done' }).click()
