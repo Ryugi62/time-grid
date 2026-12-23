@@ -3,7 +3,8 @@ import { clock, DAY_MINUTES, move, resize, snapDelta, STEP, type CalEvent } from
 import { layoutDay } from '../domain/layout'
 import { DragLayer } from './DragLayer'
 import { EventBlock } from './EventBlock'
-import { DayName, NowLine } from './Now'
+import { GridHead } from './GridHead'
+import { NowLine } from './Now'
 import { useDrag } from './useDrag'
 
 type Props = {
@@ -62,20 +63,7 @@ export function TimeGrid({ events, first, count, onChange, onOpen, onCreate, onD
 
   return (
     <div className="scroller" ref={scroller}>
-      {count > 1 ? (
-        <div className="head" style={{ gridTemplateColumns: `var(--gutter) ${columns}` }}>
-          <span />
-          {days.map((d) => <h2 key={d}><DayName day={d} /></h2>)}
-        </div>
-      ) : (
-        <nav className="head week" aria-label="Week">
-          {Array.from({ length: 7 }, (_, d) => (
-            <button type="button" key={d} aria-current={d === first ? 'true' : undefined} onClick={() => onDay(d)}>
-              <DayName day={d} />
-            </button>
-          ))}
-        </nav>
-      )}
+      <GridHead first={first} count={count} columns={columns} onDay={onDay} />
       <div className="body">
         <ol className="hours" aria-hidden="true">
           {Array.from({ length: 24 }, (_, h) => <li key={h}>{h > 0 && clock(h * 60)}</li>)}
