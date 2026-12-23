@@ -18,9 +18,11 @@ nav { display: flex; gap: 8px; margin-left: auto; }
 .body { display: flex; }
 .hours { width: var(--gutter); padding: 0; list-style: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .hours li { height: var(--hour); padding-right: 8px; text-align: right; line-height: 0; }
-.canvas { flex: 1; display: grid; min-width: 0; height: calc(24 * var(--hour)); }
+.canvas { position: relative; flex: 1; display: grid; min-width: 0; height: calc(24 * var(--hour)); }
 .canvas.moving { user-select: none; cursor: grabbing; }
-.day { position: relative; min-width: 0; border-left: 1px solid var(--line); }
+.day, .slot { position: relative; min-width: 0; border-left: 1px solid var(--line); }
+.layer { position: absolute; inset: 0; z-index: 2; display: grid; pointer-events: none; }
+.slot { border-color: transparent; }
 
 .event {
   position: absolute;

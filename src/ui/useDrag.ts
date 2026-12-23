@@ -3,17 +3,22 @@ import { drag, HOLD_MS, idle, type DragInput, type DragState } from '../domain/d
 
 type Drop = (id: string, edge: boolean, dx: number, dy: number) => void
 
-/** Connects pointer events to the drag state machine. Knows nothing about days or minutes. */
+/**
+ * Connects pointer events to the drag state machine. Knows nothing about days or minutes.
+ * The pointer position stays in a ref. React state changes only when the phase does, so moving renders nothing here.
+ */
 export function useDrag(onDrop: Drop, scrollTop: () => number) {
-  const [state, setState] = useState<DragState>(idle)
+  const [phase, setPhase] = useState<DragState['phase']>('idle')
   const now = useRef<DragState>(idle)
   const timer = useRef(0)
   const dropped = useRef(false)
+  const listeners = useRef(new Set<() => void>())
 
   const send = useCallback((input: DragInput) => {
     now.current = drag(now.current, input)
     if (now.current.phase !== 'pressed') clearTimeout(timer.current)
-    setState(now.current)
+    setPhase(now.current.phase)
+    listeners.current.forEach((listener) => listener())
   }, [])
 
   const press = useCallback(
@@ -28,7 +33,7 @@ export function useDrag(onDrop: Drop, scrollTop: () => number) {
   )
 
   useEffect(() => {
-    if (state.phase === 'idle') return
+    if (phase === 'idle') return
     const move = (e: PointerEvent) => send({ type: 'move', x: e.clientX, y: e.clientY + scrollTop() })
     const up = () => {
       const s = now.current
@@ -59,7 +64,7 @@ export function useDrag(onDrop: Drop, scrollTop: () => number) {
       removeEventListener('keydown', key, true)
       removeEventListener('touchmove', hold)
     }
-  }, [state.phase, send, onDrop, scrollTop])
+  }, [phase, send, onDrop, scrollTop])
 
   /** True once after a drop or a cancel, so the click that follows does not open the sheet. */
   const swallowClick = useCallback(() => {
@@ -67,5 +72,10 @@ export function useDrag(onDrop: Drop, scrollTop: () => number) {
     dropped.current = false
     return was
   }, [])
-  return { state, press, swallowClick }
+  const current = useCallback(() => now.current, [])
+  const watch = useCallback((listener: () => void) => {
+    listeners.current.add(listener)
+    return () => void listeners.current.delete(listener)
+  }, [])
+  return { dragging: phase === 'dragging', current, watch, press, swallowClick }
 }

@@ -14,6 +14,8 @@ It has already paid off. Journey 1 (drag, then reload at once) failed on the fir
 
 Then someone followed row 1 word for word: drag, reload, undo. Undo did nothing, because its history lived only in memory, and the journey had made a second drag before undoing. Now undo survives a reload (in the same tab), and the journey follows the row in order.
 
+While a drag moves, the pointer position stays in a ref and only the preview in [`DragLayer.tsx`](src/ui/DragLayer.tsx) renders. The grid renders at the start and at the drop. [`render.spec.ts`](tests/journeys/render.spec.ts) checks that.
+
 ## Structure
 
 ```
@@ -21,7 +23,7 @@ src/domain/   pure rules: snapping, overlap columns, drag states, undo history
 src/store/    IndexedDB, the pending journal and saved undo, one hook that saves or rolls back
 src/ui/       grid, event, sheet, and the pointer and URL hooks
 tests/unit/   the rules, and the check on the ledger
-tests/journeys/   one browser journey per ledger row, at 1440, 768 and 390, in Chromium and WebKit
+tests/journeys/   one browser journey per ledger row and a render check, at 1440, 768 and 390, in Chromium and WebKit
 ```
 
 `domain` imports nothing from the other two folders.
@@ -41,6 +43,9 @@ Every journey also fails on a console error or on sideways page scroll.
 ## Known limits
 
 - Touch dragging (hold, then move) is covered by unit tests, not yet on a real phone.
+- Left and right arrows change the day only where fewer than seven days fit. At 1024px and wider the whole week is visible, so nothing moves.
+- Near an edge the grid does not scroll by itself during a drag.
+- There is no offline notice.
 - Two open tabs do not sync. No repeating events, no time zones.
 
 ## AI disclosure

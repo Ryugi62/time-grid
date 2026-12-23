@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { clock, DAY_MINUTES, DAYS, move, resize, snapDelta, STEP, type CalEvent } from '../domain/event'
 import { layoutDay } from '../domain/layout'
+import { DragLayer } from './DragLayer'
 import { EventBlock } from './EventBlock'
 import { useDrag } from './useDrag'
 
@@ -41,10 +42,13 @@ export function TimeGrid({ events, first, count, onChange, onOpen, onCreate }: P
     [events, onChange, target],
   )
   const scrollTop = useCallback(() => scroller.current?.scrollTop ?? 0, [])
-  const { state, press, swallowClick } = useDrag(drop, scrollTop)
+  const { dragging, current, watch, press, swallowClick } = useDrag(drop, scrollTop)
 
-  const active = state.phase === 'dragging' ? events.find((e) => e.id === state.id) : undefined
-  const preview = active && state.phase === 'dragging' ? target(active, state.edge, state.dx, state.dy) : undefined
+  const landing = useCallback(() => {
+    const s = current()
+    const e = s.phase === 'dragging' ? events.find((x) => x.id === s.id) : undefined
+    return e && s.phase === 'dragging' ? target(e, s.edge, s.dx, s.dy) : undefined
+  }, [current, events, target])
 
   const keys = (e: CalEvent) => (k: KeyboardEvent) => {
     if (!k.altKey || !k.key.startsWith('Arrow')) return
@@ -64,7 +68,7 @@ export function TimeGrid({ events, first, count, onChange, onOpen, onCreate }: P
         <ol className="hours" aria-hidden="true">
           {Array.from({ length: 24 }, (_, h) => <li key={h}>{h > 0 && clock(h * 60)}</li>)}
         </ol>
-        <div className={`canvas${active ? ' moving' : ''}`} ref={canvas} style={{ gridTemplateColumns: columns }}>
+        <div className={`canvas${dragging ? ' moving' : ''}`} ref={canvas} style={{ gridTemplateColumns: columns }}>
           {days.map((day) => (
             <div
               key={day}
@@ -85,9 +89,9 @@ export function TimeGrid({ events, first, count, onChange, onOpen, onCreate }: P
                   onKeyDown={keys(p.event)}
                 />
               ))}
-              {preview?.day === day && <EventBlock event={preview} column={0} columns={1} lifted />}
             </div>
           ))}
+          {dragging && <DragLayer first={first} columns={columns} read={landing} watch={watch} />}
         </div>
       </div>
     </div>
