@@ -5,6 +5,7 @@ const at = (page: Page, id: string, when: string) => expect(event(page, id)).toH
 const STEP = 14 // 15 minutes at 56px an hour
 
 async function dragBy(page: Page, id: string, dx: number, dy: number, drop = true) {
+  await event(page, id).hover({ position: { x: 20, y: 12 } }) // waits until the event has stopped moving
   const box = (await event(page, id).boundingBox())!
   const x = box.x + box.width / 2
   const y = box.y + 12
@@ -33,11 +34,20 @@ test('1 drag to a new time, reload, undo, reload', async ({ page }) => {
   await at(page, 'class', 'Mon 10:30 to 12:00')
   await page.reload()
   await at(page, 'class', 'Mon 10:30 to 12:00')
-  await dragBy(page, 'class', 0, STEP)
   await page.getByRole('button', { name: 'Undo' }).click()
-  await at(page, 'class', 'Mon 10:30 to 12:00')
+  await at(page, 'class', 'Mon 10:00 to 11:30')
   await page.reload()
+  await at(page, 'class', 'Mon 10:00 to 11:30')
+  // The same with the keyboard, two changes deep.
+  await dragBy(page, 'class', 0, STEP * 2)
   await at(page, 'class', 'Mon 10:30 to 12:00')
+  await dragBy(page, 'class', 0, STEP)
+  await at(page, 'class', 'Mon 10:45 to 12:15')
+  await page.reload()
+  await at(page, 'class', 'Mon 10:45 to 12:15')
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Control+z')
+  await at(page, 'class', 'Mon 10:00 to 11:30')
 })
 
 test('2 drag to another day', async ({ page, viewport }) => {

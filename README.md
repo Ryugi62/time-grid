@@ -12,14 +12,16 @@ When you rebuild a product, screens that look right can still lose data. [PARITY
 
 It has already paid off. Journey 1 (drag, then reload at once) failed on the first run: the save had not finished, so the drop was lost. Every screen looked correct. [`journal.ts`](src/store/journal.ts) is the fix.
 
+Then someone followed row 1 word for word: drag, reload, undo. Undo did nothing, because its history lived only in memory, and the journey had made a second drag before undoing. Now undo survives a reload (in the same tab), and the journey follows the row in order.
+
 ## Structure
 
 ```
 src/domain/   pure rules: snapping, overlap columns, drag states, undo history
-src/store/    IndexedDB, the pending journal, one hook that saves or rolls back
+src/store/    IndexedDB, the pending journal and saved undo, one hook that saves or rolls back
 src/ui/       grid, event, sheet, and the pointer and URL hooks
 tests/unit/   the rules, and the check on the ledger
-tests/journeys/   one browser journey per ledger row, at 1440, 768 and 390
+tests/journeys/   one browser journey per ledger row, at 1440, 768 and 390, in Chromium and WebKit
 ```
 
 `domain` imports nothing from the other two folders.
@@ -30,7 +32,7 @@ tests/journeys/   one browser journey per ledger row, at 1440, 768 and 390
 npm install
 npm run dev
 npm test                                  # unit tests
-npx playwright install chromium
+npx playwright install chromium webkit
 npm run build && npm run journeys         # browser journeys
 ```
 

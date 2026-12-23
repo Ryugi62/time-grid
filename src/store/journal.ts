@@ -1,4 +1,4 @@
-import type { Change } from '../domain/history'
+import { emptyHistory, type Change, type History } from '../domain/history'
 
 const KEY = 'time-grid-pending'
 
@@ -24,3 +24,22 @@ const write = (all: Change[]) => {
 
 export const note = (c: Change) => write([...pending(), c])
 export const settle = () => write(pending().slice(1))
+
+const UNDO = 'time-grid-undo'
+
+/** Undo has to survive a reload too. It is kept per tab, so one tab never undoes the work of another. */
+export function recall(): History {
+  try {
+    return (JSON.parse(sessionStorage.getItem(UNDO) ?? 'null') as History | null) ?? emptyHistory
+  } catch {
+    return emptyHistory
+  }
+}
+
+export function remember(h: History) {
+  try {
+    sessionStorage.setItem(UNDO, JSON.stringify(h))
+  } catch {
+    // Undo still works until the page closes.
+  }
+}

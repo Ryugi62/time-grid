@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CalEvent } from '../domain/event'
-import { apply, emptyHistory, invert, record, stepBack, stepForward, type Change } from '../domain/history'
+import { apply, emptyHistory, invert, record, stepBack, stepForward, type Change, type History } from '../domain/history'
 import { loadAll, save, seed } from './db'
-import { note, pending, settle } from './journal'
+import { note, pending, recall, remember, settle } from './journal'
 import { sample } from './sample'
 
 export type Notice = { text: string; undo: boolean; error: boolean } | null
@@ -13,6 +13,7 @@ export function useCalendar() {
   const [notice, setNotice] = useState<Notice>(null)
   const history = useRef(emptyHistory)
   const queue = useRef(Promise.resolve())
+  const keep = useCallback((h: History) => remember((history.current = h)), [])
 
   useEffect(() => {
     loadAll()
@@ -20,9 +21,13 @@ export function useCalendar() {
         if (saved.length || localStorage.getItem('time-grid-seeded')) {
           const left = pending()
           setEvents(left.reduce(apply, saved))
+          history.current = recall()
+          const last = history.current.past.at(-1)
+          if (last) setNotice({ text: `Last change: ${last.label}`, undo: true, error: false })
           for (const c of left) await save(c).then(settle)
           return
         }
+        keep(emptyHistory)
         await seed(sample)
         localStorage.setItem('time-grid-seeded', '1')
         setEvents(sample)
@@ -31,7 +36,7 @@ export function useCalendar() {
         setEvents(sample)
         setNotice({ text: 'This browser blocks storage. Changes will not be kept.', undo: false, error: true })
       })
-  }, [])
+  }, [keep])
 
   const commit = useCallback((c: Change, onFail: () => void) => {
     setEvents((all) => apply(all ?? [], c))
@@ -52,11 +57,11 @@ export function useCalendar() {
   const run = useCallback(
     (c: Change) => {
       const before = history.current
-      history.current = record(before, c)
+      keep(record(before, c))
       setNotice({ text: c.label, undo: true, error: false })
-      commit(c, () => (history.current = before))
+      commit(c, () => keep(before))
     },
-    [commit],
+    [commit, keep],
   )
 
   const travel = useCallback(
@@ -64,11 +69,11 @@ export function useCalendar() {
       const before = history.current
       const [next, c] = step(before)
       if (!c) return
-      history.current = next
+      keep(next)
       setNotice({ text: `${forward ? 'Redone' : 'Undone'}: ${c.label}`, undo: false, error: false })
-      commit(forward ? c : invert(c), () => (history.current = before))
+      commit(forward ? c : invert(c), () => keep(before))
     },
-    [commit],
+    [commit, keep],
   )
 
   const undo = useCallback(() => travel(stepBack, false), [travel])
